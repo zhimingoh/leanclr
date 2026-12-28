@@ -216,6 +216,14 @@ RtResult<vm::RtString*> SystemString::fast_allocate_string(int32_t length) noexc
     RET_OK(string_obj);
 }
 
+RtResult<vm::RtString*> SystemString::fast_allocate_string_net10(const void* method_table, intptr_t length) noexcept
+{
+    (void)method_table;
+    if (length < 0 || length > std::numeric_limits<int32_t>::max())
+        RET_ERR(RtErr::ArgumentOutOfRange);
+    return fast_allocate_string(static_cast<int32_t>(length));
+}
+
 /// @icall: System.String::FastAllocateString
 static RtResultVoid fast_allocate_string_invoker(metadata::RtManagedMethodPointer methodPtr, const metadata::RtMethodInfo* method,
                                                  const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
@@ -283,7 +291,7 @@ static RtResultVoid internal_is_interned_invoker(metadata::RtManagedMethodPointe
 static vm::InternalCallEntry s_internal_call_entries_system_string[] = {
     {"System.String::FastAllocateString", (vm::InternalCallFunction)&SystemString::fast_allocate_string, fast_allocate_string_invoker},
     {"System.String::FastAllocateString(System.Runtime.CompilerServices.MethodTable*,System.IntPtr)",
-     (vm::InternalCallFunction)&SystemString::fast_allocate_string, fast_allocate_string_invoker},
+     (vm::InternalCallFunction)&SystemString::fast_allocate_string_net10, fast_allocate_string_invoker},
     {"System.String::InternalIntern", (vm::InternalCallFunction)&SystemString::internal_intern, internal_intern_invoker},
     {"System.String::InternalIsInterned", (vm::InternalCallFunction)&SystemString::internal_is_interned, internal_is_interned_invoker},
 };

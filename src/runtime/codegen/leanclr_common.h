@@ -375,8 +375,7 @@ inline Native adapt_runtime_argument(Managed value) noexcept
     }
     else if constexpr (std::is_pointer_v<Native> && std::is_pointer_v<Managed>)
     {
-        using Mutable = std::remove_cv_t<std::remove_pointer_t<Managed>>;
-        return reinterpret_cast<Native>(const_cast<Mutable*>(value));
+        return reinterpret_cast<Native>(const_cast<void*>(reinterpret_cast<const void*>(value)));
     }
     else if constexpr ((std::is_pointer_v<Native> && std::is_integral_v<Managed>) || (std::is_integral_v<Native> && std::is_pointer_v<Managed>))
     {
@@ -397,11 +396,38 @@ inline Native adapt_runtime_argument(Managed value) noexcept
     }
 }
 
+template <class T>
+struct IsCoreResult : std::false_type
+{
+};
+
+template <class T>
+struct IsCoreResult<core::Result<T>> : std::true_type
+{
+};
+
+template <>
+struct IsCoreResult<core::ResultVoid> : std::true_type
+{
+};
+
 template <class Result, class... Native, class... Managed>
-inline Result invoke_runtime_api(Result (*function)(Native...), Managed... args)
+inline auto invoke_runtime_api(Result (*function)(Native...), Managed... args)
 {
     static_assert(sizeof...(Native) == sizeof...(Managed), "Runtime API argument count must match the managed signature");
-    return function(adapt_runtime_argument<Native>(args)...);
+    if constexpr (IsCoreResult<Result>::value)
+    {
+        return function(adapt_runtime_argument<Native>(args)...);
+    }
+    else if constexpr (std::is_void_v<Result>)
+    {
+        function(adapt_runtime_argument<Native>(args)...);
+        return core::ResultVoid(core::Unit{});
+    }
+    else
+    {
+        return core::Result<Result>::Ok(function(adapt_runtime_argument<Native>(args)...));
+    }
 }
 
 #if LEANCLR_GC_MARK_SWEEP || LEANCLR_GC_ZERO_GC

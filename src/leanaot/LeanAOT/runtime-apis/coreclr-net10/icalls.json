@@ -450,11 +450,6 @@
     "header": "bcl/coreclr-net10/icalls/system_reflection_runtimemodule.h"
   },
   {
-    "name": "System.Reflection.RuntimeAssembly::GetManifestResourceNames",
-    "func": "SystemReflectionRuntimeAssembly::get_manifest_resource_names",
-    "header": "bcl/coreclr-net10/icalls/system_reflection_runtimeassembly.h"
-  },
-  {
     "name": "System.Reflection.RuntimeAssembly::GetManifestModule(System.Reflection.RuntimeAssembly)",
     "func": "SystemReflectionRuntimeAssembly::get_manifest_module_internal",
     "header": "bcl/coreclr-net10/icalls/system_reflection_runtimeassembly.h"
@@ -587,6 +582,11 @@
   {
     "name": "System.String::FastAllocateString",
     "func": "SystemString::fast_allocate_string",
+    "header": "bcl/coreclr-net10/icalls/system_string.h"
+  },
+  {
+    "name": "System.String::FastAllocateString(System.Runtime.CompilerServices.MethodTable*,System.IntPtr)",
+    "func": "SystemString::fast_allocate_string_net10",
     "header": "bcl/coreclr-net10/icalls/system_string.h"
   },
   {

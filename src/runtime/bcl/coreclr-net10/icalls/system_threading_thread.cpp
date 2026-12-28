@@ -27,8 +27,9 @@ RtResultVoid SystemThreadingThread::reset_abort_native(vm::RtThread* this_thread
     RET_VOID_OK();
 }
 
-RtResultVoid SystemThreadingThread::internal_finalize() noexcept
+RtResultVoid SystemThreadingThread::internal_finalize(vm::RtThread* this_thread) noexcept
 {
+    (void)this_thread;
     RET_VOID_OK();
 }
 
@@ -348,7 +349,11 @@ static RtResultVoid reset_abort_native_invoker(metadata::RtManagedMethodPointer 
 static RtResultVoid internal_finalize_invoker(metadata::RtManagedMethodPointer methodPtr, const metadata::RtMethodInfo* method,
                                               const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
 {
-    RET_ERR_ON_FAIL(SystemThreadingThread::internal_finalize());
+    (void)methodPtr;
+    (void)method;
+    (void)ret;
+    auto this_thread = EvalStackOp::get_param<vm::RtThread*>(params, 0);
+    RET_ERR_ON_FAIL(SystemThreadingThread::internal_finalize(this_thread));
     RET_VOID_OK();
 }
 
