@@ -422,6 +422,10 @@ static RtResult<RtObject*> invoke_without_run_cctor(const metadata::RtMethodInfo
     interp::MethodArgumentRoots native_roots(method, arg_buffer);
 #endif
     // Invoke the method
+    if (method->invoker_type == metadata::RtInvokerType::Aot)
+    {
+        metadata::AotModule::record_aot_execution_hit();
+    }
     auto invoke_ptr = CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(method->invoke_method_ptr);
     RET_ERR_ON_FAIL(invoke_ptr(method->method_ptr, method, arg_buffer, ret_buffer));
 
@@ -744,6 +748,10 @@ static RtResult<RtObject*> invoke_object_arguments_impl(const metadata::RtMethod
     interp::MethodArgumentRoots native_roots(actual_method, arg_buffer);
 #endif
     // Invoke the method
+    if (actual_method->invoker_type == metadata::RtInvokerType::Aot)
+    {
+        metadata::AotModule::record_aot_execution_hit();
+    }
     auto invoke_ptr = CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(actual_method->invoke_method_ptr);
     RET_ERR_ON_FAIL(invoke_ptr(actual_method->method_ptr, actual_method, arg_buffer, ret_buffer));
 
@@ -805,6 +813,10 @@ RtResultVoid Runtime::invoke_stackobject_arguments_without_run_cctor(const metad
     interp::MethodArgumentRoots native_roots(method, params);
 #endif
 
+    if (method->invoker_type == metadata::RtInvokerType::Aot)
+    {
+        metadata::AotModule::record_aot_execution_hit();
+    }
     auto invoke_ptr = CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(method->invoke_method_ptr);
     return invoke_ptr(method->method_ptr, method, params, ret);
 }
@@ -819,6 +831,10 @@ RtResultVoid Runtime::virtual_invoke_stackobject_arguments_without_run_cctor(con
     interp::MethodArgumentRoots native_roots(method, params);
 #endif
 
+    if (method->invoker_type == metadata::RtInvokerType::Aot)
+    {
+        metadata::AotModule::record_aot_execution_hit();
+    }
     auto invoke_ptr = CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(method->invoke_method_ptr);
     return invoke_ptr(method->virtual_method_ptr, method, params, ret);
 }

@@ -423,6 +423,10 @@ LEANCLR_CASE_BEGIN_LITE(CallVirtInterp)
     }
     else
     {
+        if (actual_method->invoker_type == metadata::RtInvokerType::Aot)
+        {
+            metadata::AotModule::record_aot_execution_hit();
+        }
         RtStackObject* frame_base = eval_stack_base + ir->frame_base;
         HANDLE_RAISE_RUNTIME_ERROR_VOID(DIAG_INVOKE(actual_method, CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(actual_method->invoke_method_ptr)(
                                                                        actual_method->virtual_method_ptr, actual_method, frame_base, frame_base)));
@@ -4565,6 +4569,7 @@ LEANCLR_CASE_BEGIN_LITE(CallAot)
     {
         TRY_RUN_CLASS_STATIC_CCTOR(target_method->parent);
     }
+    metadata::AotModule::record_aot_execution_hit();
     RtStackObject* frame_base = eval_stack_base + ir->frame_base;
     HANDLE_RAISE_RUNTIME_ERROR_VOID(
         DIAG_INVOKE(target_method, target_method->invoke_method_ptr(target_method->method_ptr, target_method, frame_base, frame_base)));
@@ -4609,6 +4614,10 @@ LEANCLR_CASE_BEGIN_LITE(CalliInterp)
     }
     else
     {
+        if (target_method->invoker_type == metadata::RtInvokerType::Aot)
+        {
+            metadata::AotModule::record_aot_execution_hit();
+        }
         RtStackObject* frame_base = eval_stack_base + ir->frame_base;
         HANDLE_RAISE_RUNTIME_ERROR_VOID(
             DIAG_INVOKE(target_method, target_method->invoke_method_ptr(target_method->method_ptr, target_method, frame_base, frame_base)));
@@ -4661,6 +4670,7 @@ LEANCLR_CASE_BEGIN(NewObjAot)
     RtStackObject* frame_base = eval_stack_base + ir->frame_base;
     std::memmove(frame_base + 1, frame_base, static_cast<size_t>(ir->total_params_stack_object_size) * sizeof(RtStackObject));
     frame_base->obj = obj;
+    metadata::AotModule::record_aot_execution_hit();
     auto invoker = CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(ctor->invoke_method_ptr);
     HANDLE_RAISE_RUNTIME_ERROR_VOID(DIAG_INVOKE(ctor, invoker(ctor->method_ptr, ctor, frame_base, frame_base)));
 }
@@ -4678,6 +4688,7 @@ LEANCLR_CASE_BEGIN(NewValueTypeAot)
     SAVE_GC_CALL_STACK(ir->frame_base + value_stack_objects, ctor);
     final_frame_base->ptr = original_frame_base;
     std::memset(original_frame_base, 0, value_stack_objects * sizeof(RtStackObject));
+    metadata::AotModule::record_aot_execution_hit();
     auto invoker = CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(ctor->invoke_method_ptr);
     HANDLE_RAISE_RUNTIME_ERROR_VOID(DIAG_INVOKE(ctor, invoker(ctor->method_ptr, ctor, final_frame_base, final_frame_base)));
 }

@@ -15,6 +15,7 @@
 #include "interp/machine_state.h"
 #include "metadata/metadata_cache.h"
 #include "metadata/module_def.h"
+#include "metadata/aot_module.h"
 #include "alloc/scoped_buffer.h"
 
 #include <cstdio>
@@ -33,6 +34,10 @@ static RtResultVoid invoke_delegate_target_with_roots(const metadata::RtMethodIn
     interp::MachineState& machine_state = interp::MachineState::get_global_machine_state();
     uint32_t old_frame_top = machine_state.enter_frame_from_icall_or_intrinsic(
         target_method, args, static_cast<uint32_t>(target_method->total_arg_stack_object_size), interp::InterpFrameRootScanMode::MethodArguments);
+    if (target_method->invoker_type == metadata::RtInvokerType::Aot)
+    {
+        metadata::AotModule::record_aot_execution_hit();
+    }
     RtResultVoid result =
         CAST_AS_NOEXCEP_INVOKE_METHOD_POINTER(target_method->invoke_method_ptr)(target_method->method_ptr, target_method, args, result_buffer);
     machine_state.leave_frame_from_icall_or_intrinsic(old_frame_top);

@@ -26,6 +26,24 @@ class AotModule
     static const RtAotMethodDefData* find_aot_method_def_impl(const RtModuleDef* module, EncodedTokenId token);
     static const RtAotMethodMonoPInvokeCallbackData* find_mono_pinvoke_callback_method(const RtModuleDef* module, EncodedTokenId token);
 
+    static inline void record_aot_execution_hit() noexcept
+    {
+        ++s_aot_execution_hit_count;
+    }
+
+    static inline uint64_t get_aot_execution_hit_count() noexcept
+    {
+        return s_aot_execution_hit_count;
+    }
+
+    static inline void reset_aot_execution_hit_count() noexcept
+    {
+        s_aot_execution_hit_count = 0;
+    }
+
+  private:
+    static uint64_t s_aot_execution_hit_count;
+
   public:
 #if LEANCLR_BCL_CORECLR_NET10
     static RtResult<const RtMethodInfo*> find_mono_pinvoke_callback_method_by_native_ptr(RtNativeMethodPointer ptr);

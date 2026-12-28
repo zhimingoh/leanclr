@@ -16,6 +16,7 @@ static utils::HashMap<const char*, const RtAotModuleData*, utils::CStrHasher, ut
 
 static const RtAotGenericMethodData* s_generic_entries = nullptr;
 static uint32_t s_generic_count = 0;
+uint64_t AotModule::s_aot_execution_hit_count = 0;
 
 RtResultVoid AotModule::register_aot_modules(const RtAotModulesData* initData)
 {
@@ -45,6 +46,7 @@ RtResultVoid AotModule::register_aot_modules(const RtAotModulesData* initData)
     }
     s_generic_entries = initData->generic_method_entries;
     s_generic_count = initData->generic_method_entry_count;
+    s_aot_execution_hit_count = 0;
     RET_VOID_OK();
 }
 
