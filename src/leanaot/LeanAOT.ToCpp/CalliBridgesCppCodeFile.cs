@@ -100,12 +100,16 @@ sealed class CalliBridgesCppCodeFile
         var inputs = manifest.AssemblyPlans.Values.Select(p => p.Module).ToHashSet();
         var planned = manifest.GenericMethodPlans.Select(p => p.Method.ResolveMethodDef()).ToHashSet();
         // Determine reachability on method definitions before expanding type arguments.
-        // Unrelated expanding recursion (for example Grow<T> -> Grow<T[]>) must
-        // not consume the native calli census budget.
-        bool HasNativeCalli(MethodDef method) => method?.Body?.Instructions.Any(i =>
-            i.OpCode.Code == Code.Calli && ((byte)((MethodSig)i.Operand).CallingConvention & 15) != 0) == true;
+        // Unrelated expanding recursion (for example Grow<T> -> Grow<T[]>) and
+        // non-generic native calli sites already scanned directly on input modules
+        // must not consume the closed-generic native calli census budget.
+        static bool SigHasGenericParameter(MethodSig sig) =>
+            sig != null && ((sig.RetType?.ContainsGenericParameter ?? false) || sig.Params.Any(p => p?.ContainsGenericParameter ?? false));
+        bool NeedsGenericCalliExpansion(MethodDef method) => method?.Body?.Instructions.Any(i =>
+            i.OpCode.Code == Code.Calli && ((byte)((MethodSig)i.Operand).CallingConvention & 15) != 0 &&
+            (SigHasGenericParameter((MethodSig)i.Operand) || (!inputs.Contains(method.Module) && (method.HasGenericParameters || method.DeclaringType.HasGenericParameters)))) == true;
         bool Eligible(MethodDef method) => method?.Body != null &&
-            (inputs.Contains(method.Module) || planned.Contains(method) || HasNativeCalli(method));
+            (inputs.Contains(method.Module) || planned.Contains(method) || NeedsGenericCalliExpansion(method));
         var definitions = new HashSet<MethodDef>();
         var pendingDefinitions = new Queue<MethodDef>();
         var callers = new Dictionary<MethodDef, HashSet<MethodDef>>();
@@ -120,7 +124,7 @@ sealed class CalliBridgesCppCodeFile
         while (pendingDefinitions.Count > 0)
         {
             var method = pendingDefinitions.Dequeue();
-            if (HasNativeCalli(method)) nativeReachable.Add(method);
+            if (NeedsGenericCalliExpansion(method)) nativeReachable.Add(method);
             void AddDependency(MethodDef dependency, MethodDef caller = null)
             {
                 if (!Eligible(dependency)) return;
