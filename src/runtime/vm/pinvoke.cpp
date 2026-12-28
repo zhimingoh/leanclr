@@ -74,23 +74,25 @@ RtResult<const PInvokeRegistry*> PInvokes::get_pinvoke_by_method(const metadata:
     }
 
     // Try with method name without parameters
+    utils::Utf8StringBuilder name_without_params;
+    size_t name_without_params_prefix_len = 0;
     {
         // signature: Namespace.Class.Method
-        sb.clear();
-        sb.append_char('[');
-        sb.append_cstr(method->parent->image->get_name_no_ext());
-        sb.append_char(']');
-        size_t length = sb.length();
-        RET_ERR_ON_FAIL(metadata::MetadataName::append_method_full_name_without_params(sb, method, metadata::TypeNameFormat::InternalName));
+        name_without_params.append_char('[');
+        name_without_params.append_cstr(method->parent->image->get_name_no_ext());
+        name_without_params.append_char(']');
+        name_without_params_prefix_len = name_without_params.length();
+        RET_ERR_ON_FAIL(
+            metadata::MetadataName::append_method_full_name_without_params(name_without_params, method, metadata::TypeNameFormat::InternalName));
 
-        const char* signature_with_module = sb.get_const_chars();
+        const char* signature_with_module = name_without_params.get_const_chars();
         auto it = get_g_internalcall_map().find(signature_with_module);
         if (it != get_g_internalcall_map().end())
         {
             RET_ERR_ON_FAIL(HostInvokers::bind(method, it->first, it->second.invoker));
             RET_OK(&it->second);
         }
-        const char* signature_without_module = sb.get_const_chars() + length;
+        const char* signature_without_module = name_without_params.get_const_chars() + name_without_params_prefix_len;
         it = get_g_internalcall_map().find(signature_without_module);
         if (it != get_g_internalcall_map().end())
         {
@@ -127,6 +129,34 @@ RtResult<const PInvokeRegistry*> PInvokes::get_pinvoke_by_method(const metadata:
                 {
                     RET_ERR_ON_FAIL(HostInvokers::bind(method, it->first, it->second.invoker));
                     RET_OK(&it->second);
+                }
+            }
+        }
+    }
+
+    // Final fallback for .NET [LibraryImport] generated local P/Invoke stubs within the same declaring type:
+    // e.g. "Interop/NtDll::<RtlGetVersion>g____PInvoke|23_0" -> "Interop/NtDll::RtlGetVersion"
+    {
+        const char* signature_without_module = name_without_params.get_const_chars() + name_without_params_prefix_len;
+        const char* marker = std::strstr(signature_without_module, "::<");
+        if (marker != nullptr)
+        {
+            const char* name_start = marker + 3;
+            const char* name_end = std::strstr(name_start, ">g____PInvoke|");
+            if (name_end != nullptr && name_end > name_start)
+            {
+                utils::Utf8StringBuilder normalized;
+                for (const char* p = signature_without_module; p < marker; ++p)
+                    normalized.append_char(*p);
+                normalized.append_cstr("::");
+                for (const char* p = name_start; p < name_end; ++p)
+                    normalized.append_char(*p);
+                normalized.sure_null_terminator_but_not_append();
+                auto norm_it = get_g_internalcall_map().find(normalized.get_const_chars());
+                if (norm_it != get_g_internalcall_map().end())
+                {
+                    RET_ERR_ON_FAIL(HostInvokers::bind(method, norm_it->first, norm_it->second.invoker));
+                    RET_OK(&norm_it->second);
                 }
             }
         }

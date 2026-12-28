@@ -4454,9 +4454,8 @@ RtResultVoid eventpipe_bool_false_invoker(metadata::RtManagedMethodPointer, cons
 RtResultVoid get_type_handle_gc_handle_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*, const interp::RtStackObject* params,
                                                interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    int32_t handle_type = interp::EvalStackOp::get_param<int32_t>(params, 2);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    int32_t handle_type = interp::EvalStackOp::get_param<int32_t>(params, 2 - kQCallSlotAdjustment);
     void* handle = vm::GCHandle::get_target_handle(nullptr, nullptr, handle_type);
     interp::EvalStackOp::set_return(ret, vm::GCHandle::get_target_slot(handle));
     RET_VOID_OK();
@@ -4465,9 +4464,8 @@ RtResultVoid get_type_handle_gc_handle_invoker(metadata::RtManagedMethodPointer,
 RtResultVoid free_type_handle_gc_handle_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*, const interp::RtStackObject* params,
                                                 interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    auto slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 2);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    auto slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 2 - kQCallSlotAdjustment);
     vm::GCHandle::free_handle(vm::GCHandle::get_handle_by_target_slot(slot));
     interp::EvalStackOp::set_return(ret, nullptr);
     RET_VOID_OK();
@@ -4616,11 +4614,9 @@ RtResultVoid runtime_field_handle_get_value_direct_invoker(metadata::RtManagedMe
 {
     auto field_arg = interp::EvalStackOp::get_param<const void*>(params, 0);
     auto typed_ref = interp::EvalStackOp::get_param<vm::RtTypedReference*>(params, 1);
-    (void)interp::EvalStackOp::get_param<void*>(params, 2);
-    (void)interp::EvalStackOp::get_param<void*>(params, 3);
-    (void)interp::EvalStackOp::get_param<void*>(params, 4);
-    (void)interp::EvalStackOp::get_param<void*>(params, 5);
-    auto result_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 6);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 2);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 4 - kQCallSlotAdjustment);
+    auto result_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 6 - 2 * kQCallSlotAdjustment);
     if (typed_ref == nullptr || result_slot == nullptr)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -4650,10 +4646,8 @@ RtResultVoid runtime_field_handle_set_value_direct_invoker(metadata::RtManagedMe
     auto field_arg = interp::EvalStackOp::get_param<const void*>(params, 0);
     auto typed_ref = interp::EvalStackOp::get_param<vm::RtTypedReference*>(params, 1);
     auto value_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 2);
-    (void)interp::EvalStackOp::get_param<void*>(params, 3);
-    (void)interp::EvalStackOp::get_param<void*>(params, 4);
-    (void)interp::EvalStackOp::get_param<void*>(params, 5);
-    (void)interp::EvalStackOp::get_param<void*>(params, 6);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 3);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 5 - kQCallSlotAdjustment);
     if (typed_ref == nullptr)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -4678,11 +4672,9 @@ RtResultVoid runtime_field_handle_set_value_invoker(metadata::RtManagedMethodPoi
     auto field_arg = interp::EvalStackOp::get_param<const void*>(params, 0);
     auto obj_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 1);
     auto value_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 2);
-    (void)interp::EvalStackOp::get_param<void*>(params, 3);
-    (void)interp::EvalStackOp::get_param<void*>(params, 4);
-    (void)interp::EvalStackOp::get_param<void*>(params, 5);
-    (void)interp::EvalStackOp::get_param<void*>(params, 6);
-    auto is_class_initialized = interp::EvalStackOp::get_param<int32_t*>(params, 7);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 3);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 5 - kQCallSlotAdjustment);
+    auto is_class_initialized = interp::EvalStackOp::get_param<int32_t*>(params, 7 - 2 * kQCallSlotAdjustment);
 
     DECLARING_AND_UNWRAP_OR_RET_ERR_ON_FAIL(const metadata::RtFieldInfo*, field, vm::Reflection::get_field_info_from_handle_arg(field_arg));
     vm::RtObject* obj = obj_slot != nullptr ? *obj_slot : nullptr;
@@ -4771,9 +4763,8 @@ RtResultVoid runtime_method_handle_get_stub_if_needed_slow_invoker(metadata::RtM
                                                                    const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
 {
     auto method_arg = interp::EvalStackOp::get_param<const void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    (void)interp::EvalStackOp::get_param<void*>(params, 2);
-    auto method_instantiation_slot = interp::EvalStackOp::get_param<vm::RtArray**>(params, 3);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 1);
+    auto method_instantiation_slot = interp::EvalStackOp::get_param<vm::RtArray**>(params, 3 - kQCallSlotAdjustment);
 
     DECLARING_AND_UNWRAP_OR_RET_ERR_ON_FAIL(const metadata::RtMethodInfo*, method, vm::Reflection::get_method_info_from_handle_arg(method_arg));
     if (method_instantiation_slot != nullptr && *method_instantiation_slot != nullptr)
@@ -5228,7 +5219,8 @@ RtResultVoid assembly_get_hash_algorithm_invoker(metadata::RtManagedMethodPointe
 RtResultVoid assembly_get_code_base_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*, const interp::RtStackObject* params,
                                             interp::RtStackObject* ret) noexcept
 {
-    auto ret_string = interp::EvalStackOp::get_param<vm::RtString**>(params, 2);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    auto ret_string = interp::EvalStackOp::get_param<vm::RtString**>(params, 2 - kQCallSlotAdjustment);
     if (ret_string != nullptr)
     {
         *ret_string = nullptr;
@@ -5295,12 +5287,10 @@ RtResultVoid runtime_assembly_builder_create_dynamic_assembly_invoker(metadata::
 RtResultVoid runtime_module_builder_get_type_ref_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*, const interp::RtStackObject* params,
                                                          interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    auto type_name = interp::EvalStackOp::get_param<const Utf16Char*>(params, 2);
-    (void)interp::EvalStackOp::get_param<void*>(params, 3);
-    (void)interp::EvalStackOp::get_param<void*>(params, 4);
-    (void)interp::EvalStackOp::get_param<int32_t>(params, 5);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    auto type_name = interp::EvalStackOp::get_param<const Utf16Char*>(params, 2 - kQCallSlotAdjustment);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 3 - kQCallSlotAdjustment);
+    (void)interp::EvalStackOp::get_param<int32_t>(params, 5 - 2 * kQCallSlotAdjustment);
     if (type_name == nullptr)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5320,12 +5310,11 @@ RtResultVoid runtime_module_builder_get_member_ref_invoker(metadata::RtManagedMe
 RtResultVoid runtime_module_builder_get_member_ref_from_signature_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*,
                                                                           const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    (void)interp::EvalStackOp::get_param<int32_t>(params, 2);
-    auto member_name = interp::EvalStackOp::get_param<const Utf16Char*>(params, 3);
-    auto signature = interp::EvalStackOp::get_param<const uint8_t*>(params, 4);
-    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 5);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    (void)interp::EvalStackOp::get_param<int32_t>(params, 2 - kQCallSlotAdjustment);
+    auto member_name = interp::EvalStackOp::get_param<const Utf16Char*>(params, 3 - kQCallSlotAdjustment);
+    auto signature = interp::EvalStackOp::get_param<const uint8_t*>(params, 4 - kQCallSlotAdjustment);
+    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 5 - kQCallSlotAdjustment);
     if (member_name == nullptr || (signature == nullptr && length > 0))
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5338,10 +5327,9 @@ RtResultVoid runtime_module_builder_get_member_ref_from_signature_invoker(metada
 RtResultVoid runtime_module_builder_get_token_from_type_spec_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*,
                                                                      const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    auto signature = interp::EvalStackOp::get_param<const uint8_t*>(params, 2);
-    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 3);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    auto signature = interp::EvalStackOp::get_param<const uint8_t*>(params, 2 - kQCallSlotAdjustment);
+    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 3 - kQCallSlotAdjustment);
     if (signature == nullptr && length > 0)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5354,12 +5342,11 @@ RtResultVoid runtime_module_builder_get_token_from_type_spec_invoker(metadata::R
 RtResultVoid runtime_module_builder_get_array_method_token_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*,
                                                                    const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    (void)interp::EvalStackOp::get_param<int32_t>(params, 2);
-    auto method_name = interp::EvalStackOp::get_param<const Utf16Char*>(params, 3);
-    auto signature = interp::EvalStackOp::get_param<const uint8_t*>(params, 4);
-    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 5);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    (void)interp::EvalStackOp::get_param<int32_t>(params, 2 - kQCallSlotAdjustment);
+    auto method_name = interp::EvalStackOp::get_param<const Utf16Char*>(params, 3 - kQCallSlotAdjustment);
+    auto signature = interp::EvalStackOp::get_param<const uint8_t*>(params, 4 - kQCallSlotAdjustment);
+    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 5 - kQCallSlotAdjustment);
     if (method_name == nullptr || (signature == nullptr && length > 0))
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5372,10 +5359,9 @@ RtResultVoid runtime_module_builder_get_array_method_token_invoker(metadata::RtM
 RtResultVoid runtime_module_builder_get_string_constant_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*,
                                                                 const interp::RtStackObject* params, interp::RtStackObject* ret) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    auto value = interp::EvalStackOp::get_param<const Utf16Char*>(params, 2);
-    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 3);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    auto value = interp::EvalStackOp::get_param<const Utf16Char*>(params, 2 - kQCallSlotAdjustment);
+    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 3 - kQCallSlotAdjustment);
     if (value == nullptr && length > 0)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5388,11 +5374,10 @@ RtResultVoid runtime_module_builder_get_string_constant_invoker(metadata::RtMana
 RtResultVoid runtime_module_builder_set_field_rva_content_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*,
                                                                   const interp::RtStackObject* params, interp::RtStackObject*) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    (void)interp::EvalStackOp::get_param<int32_t>(params, 2);
-    auto data = interp::EvalStackOp::get_param<const uint8_t*>(params, 3);
-    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 4);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    (void)interp::EvalStackOp::get_param<int32_t>(params, 2 - kQCallSlotAdjustment);
+    auto data = interp::EvalStackOp::get_param<const uint8_t*>(params, 3 - kQCallSlotAdjustment);
+    int32_t length = interp::EvalStackOp::get_param<int32_t>(params, 4 - kQCallSlotAdjustment);
     if (data == nullptr && length > 0)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5665,13 +5650,12 @@ RtResult<const metadata::RtMethodInfo*> try_get_target_method_from_dynamic_resol
 RtResultVoid module_handle_get_dynamic_method_invoker(metadata::RtManagedMethodPointer, const metadata::RtMethodInfo*, const interp::RtStackObject* params,
                                                       interp::RtStackObject*) noexcept
 {
-    (void)interp::EvalStackOp::get_param<void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    (void)interp::EvalStackOp::get_param<void*>(params, 2);
-    (void)interp::EvalStackOp::get_param<void*>(params, 3);
-    (void)interp::EvalStackOp::get_param<int32_t>(params, 4);
-    auto resolver_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 5);
-    auto result_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 6);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 0);
+    (void)interp::EvalStackOp::get_param<void*>(params, 2 - kQCallSlotAdjustment);
+    (void)interp::EvalStackOp::get_param<void*>(params, 3 - kQCallSlotAdjustment);
+    (void)interp::EvalStackOp::get_param<int32_t>(params, 4 - kQCallSlotAdjustment);
+    auto resolver_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 5 - kQCallSlotAdjustment);
+    auto result_slot = interp::EvalStackOp::get_param<vm::RtObject**>(params, 6 - kQCallSlotAdjustment);
     if (resolver_slot == nullptr || *resolver_slot == nullptr || result_slot == nullptr)
     {
         RET_ERR(RtErr::ArgumentNull);
@@ -5964,9 +5948,8 @@ RtResultVoid runtime_method_handle_get_method_body_invoker(metadata::RtManagedMe
                                                            interp::RtStackObject*) noexcept
 {
     auto method_arg = interp::EvalStackOp::get_param<const void*>(params, 0);
-    (void)interp::EvalStackOp::get_param<void*>(params, 1);
-    (void)interp::EvalStackOp::get_param<void*>(params, 2);
-    auto result = interp::EvalStackOp::get_param<vm::RtReflectionMethodBody**>(params, 3);
+    (void)interp::EvalStackOp::get_param<QCallTypeHandleNative>(params, 1);
+    auto result = interp::EvalStackOp::get_param<vm::RtReflectionMethodBody**>(params, 3 - kQCallSlotAdjustment);
 
     if (result == nullptr)
     {

@@ -21,8 +21,6 @@ namespace bcl
 {
 void Adapter::register_internal_calls()
 {
-    vm::InternalCalls::register_internal_call("System.Reflection.RuntimeAssembly::GetIsDynamic(System.IntPtr)", nullptr,
-                                              ScalarInvoker<icalls::assembly_is_dynamic>::run);
     vm::InternalCalls::register_internal_call("System.Math::SinCos(System.Double,System.Double*,System.Double*)", nullptr,
                                               ScalarInvoker<icalls::sin_cos<double>>::run);
     vm::InternalCalls::register_internal_call("System.Math::FusedMultiplyAdd(System.Double,System.Double,System.Double)", nullptr,
