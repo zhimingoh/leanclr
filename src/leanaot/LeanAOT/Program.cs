@@ -756,7 +756,9 @@ internal class Program
             PgoIncludeIndex = pgoIncludeIndex,
             MaxGenericInstances = il2CppOptions.MaxGenericInstances,
             MaxGenericDepth = il2CppOptions.MaxGenericDepth,
-            ShouldSkipUnsupportedRuntimeMethod = method => UsesRuntimeImport(method, runtimeApiCatalog) || ShouldSkipUnsupportedRuntimeIntrinsic(method, runtimeApiCatalog),
+            ShouldSkipUnsupportedRuntimeMethod = method => UsesRuntimeImport(method, runtimeApiCatalog)
+                || UsesRuntimeInternalCall(method, runtimeApiCatalog)
+                || ShouldSkipUnsupportedRuntimeIntrinsic(method, runtimeApiCatalog),
             RuntimeMethodFallbackReason = method => runtimeApiCatalog.IsRuntimeImplemented(method) ? "runtime-native-binding" : null,
         };
         var manifest = new Manifest(manifestArgs);
@@ -840,26 +842,26 @@ internal class Program
         Il2CppCompatibilityOutputs.EmitIfRequested(globalServices.Config, manifest, dllSearchPaths, aotAssemblyNames, metaService);
     }
 
-    // These imports are provided as VM invokers, not native function pointers.
+    // Non-statically-linked P/Invoke imports in coreclr-net10 are dispatched via VM-registered
+    // PInvokes invokers (Shim -> PInvokes::get_pinvoke_by_method), never via dynamic
+    // resolve_pinvoke_function (which returns nullptr on Wasm32 and static runtimes).
     private static bool UsesRuntimeImport(MethodDef method, RuntimeApiCatalog catalog)
     {
-        if (!method.IsPinvokeImpl || method.ImplMap == null || catalog.ProfileName != "coreclr-net10")
+        if (!method.IsPinvokeImpl || catalog.ProfileName != "coreclr-net10")
             return false;
-        string dll = method.ImplMap.Module.Name.String;
-        string entry = method.ImplMap.Name.String;
-        if (catalog.IsStaticLinked(dll, entry))
+        string dll = MarshalUtil.GetPInvokeModuleName(method);
+        string entry = MarshalUtil.GetPInvokeImportName(method);
+        return !catalog.IsStaticLinked(dll, entry);
+    }
+
+    // InternalCall methods without an IL body that are not in icalls.json/intrinsics.json
+    // must stay on the VM Shim -> InternalCalls::get_internal_call_by_method path rather than
+    // emitting RuntimeResolvedICallMethodWriter stubs (get_lite_internal_call is unused in coreclr-net10).
+    private static bool UsesRuntimeInternalCall(MethodDef method, RuntimeApiCatalog catalog)
+    {
+        if (!method.IsInternalCall || method.HasBody || catalog.ProfileName != "coreclr-net10")
             return false;
-        if (dll.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            dll = dll.Substring(0, dll.Length - 4);
-        if (dll.Equals("kernel32", StringComparison.OrdinalIgnoreCase) || dll.StartsWith("api-ms-win-core-", StringComparison.OrdinalIgnoreCase))
-            return entry is "QueryPerformanceCounter" or "QueryPerformanceFrequency" or "SetThreadErrorMode" or "GetTimeZoneInformation" or "GetDynamicTimeZoneInformation";
-        if (dll.Equals("bcrypt", StringComparison.OrdinalIgnoreCase))
-            return entry is "BCryptGenRandom" or "BCryptHash" or "BCryptCreateHash" or "BCryptHashData" or "BCryptFinishHash" or "BCryptDestroyHash"
-                or "BCryptOpenAlgorithmProvider" or "BCryptCloseAlgorithmProvider" or "BCryptSetProperty" or "BCryptGetProperty"
-                or "BCryptGenerateSymmetricKey" or "BCryptImportKey" or "BCryptDestroyKey" or "BCryptEncrypt" or "BCryptDecrypt";
-        if (dll.Equals("advapi32", StringComparison.OrdinalIgnoreCase) || dll.StartsWith("api-ms-win-security-", StringComparison.OrdinalIgnoreCase))
-            return entry is "RegOpenKeyEx" or "RegOpenKeyExW" or "RegQueryValueEx" or "RegQueryValueExW" or "RegEnumKeyEx" or "RegEnumKeyExW" or "RegEnumValue" or "RegEnumValueW" or "RegCloseKey";
-        return dll.Equals("QCall", StringComparison.OrdinalIgnoreCase) && entry == "Delegate_InternalEqualMethodHandles";
+        return !catalog.TryGetIcallOrIntrinsic(method, out _, out _);
     }
 
     private static bool ShouldSkipUnsupportedRuntimeIntrinsic(MethodDef method, RuntimeApiCatalog runtimeApiCatalog)
